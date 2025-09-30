@@ -1,5 +1,14 @@
 <!-- Avoir re-renders of slots -->
 
+<script>
+export default {
+  props: {
+    view: Object,
+    itemTag: String,
+  },
+}
+</script>
+
 <template>
   <component
     :is="itemTag"
@@ -12,12 +21,3 @@
     />
   </component>
 </template>
-
-<script>
-export default {
-  props: {
-    view: Object,
-    itemTag: String,
-  },
-}
-</script>

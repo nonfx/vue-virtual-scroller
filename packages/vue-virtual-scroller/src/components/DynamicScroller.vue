@@ -1,48 +1,7 @@
-<template>
-  <RecycleScroller
-    ref="scroller"
-    :items="itemsWithSize"
-    :min-item-size="minItemSize"
-    :direction="direction"
-    key-field="id"
-    :list-tag="listTag"
-    :item-tag="itemTag"
-    v-bind="$attrs"
-    @resize="onScrollerResize"
-    @visible="onScrollerVisible"
-  >
-    <template #default="{ item: itemWithSize, index, active }">
-      <slot
-        v-bind="{
-          item: itemWithSize.item,
-          index,
-          active,
-          itemWithSize
-        }"
-      />
-    </template>
-    <template
-      v-if="$slots.before"
-      #before
-    >
-      <slot name="before" />
-    </template>
-    <template
-      v-if="$slots.after"
-      #after
-    >
-      <slot name="after" />
-    </template>
-    <template #empty>
-      <slot name="empty" />
-    </template>
-  </RecycleScroller>
-</template>
-
 <script>
 import mitt from 'mitt'
-import RecycleScroller from './RecycleScroller.vue'
 import { props, simpleArray } from './common'
+import RecycleScroller from './RecycleScroller.vue'
 
 export default {
   name: 'DynamicScroller',
@@ -51,9 +10,9 @@ export default {
     RecycleScroller,
   },
 
-  provide () {
+  provide() {
     if (typeof ResizeObserver !== 'undefined') {
-      this.$_resizeObserver = new ResizeObserver(entries => {
+      this.$_resizeObserver = new ResizeObserver((entries) => {
         requestAnimationFrame(() => {
           if (!Array.isArray(entries)) {
             return
@@ -65,7 +24,8 @@ export default {
                 const resizeObserverSize = entry.borderBoxSize[0]
                 width = resizeObserverSize.inlineSize
                 height = resizeObserverSize.blockSize
-              } else {
+              }
+              else {
                 // @TODO remove when contentRect is deprecated
                 width = entry.contentRect.width
                 height = entry.contentRect.height
@@ -100,7 +60,7 @@ export default {
     'visible',
   ],
 
-  data () {
+  data() {
     return {
       vscrollData: {
         active: true,
@@ -114,7 +74,7 @@ export default {
   computed: {
     simpleArray,
 
-    itemsWithSize () {
+    itemsWithSize() {
       const result = []
       const { items, keyField, simpleArray } = this
       const sizes = this.vscrollData.sizes
@@ -137,22 +97,22 @@ export default {
   },
 
   watch: {
-    items () {
+    items() {
       this.forceUpdate()
     },
 
     simpleArray: {
-      handler (value) {
+      handler(value) {
         this.vscrollData.simpleArray = value
       },
       immediate: true,
     },
 
-    direction (value) {
+    direction(value) {
       this.forceUpdate(true)
     },
 
-    itemsWithSize (next, prev) {
+    itemsWithSize(next, prev) {
       const scrollTop = this.$el.scrollTop
 
       // Calculate total diff between prev and next sizes
@@ -177,27 +137,27 @@ export default {
     },
   },
 
-  beforeCreate () {
+  beforeCreate() {
     this.$_updates = []
     this.$_undefinedSizes = 0
     this.$_undefinedMap = {}
     this.$_events = mitt()
   },
 
-  activated () {
+  activated() {
     this.vscrollData.active = true
   },
 
-  deactivated () {
+  deactivated() {
     this.vscrollData.active = false
   },
 
-  unmounted () {
+  unmounted() {
     this.$_events.all.clear()
   },
 
   methods: {
-    onScrollerResize () {
+    onScrollerResize() {
       const scroller = this.$refs.scroller
       if (scroller) {
         this.forceUpdate()
@@ -205,30 +165,32 @@ export default {
       this.$emit('resize')
     },
 
-    onScrollerVisible () {
+    onScrollerVisible() {
       this.$_events.emit('vscroll:update', { force: false })
       this.$emit('visible')
     },
 
-    forceUpdate (clear = false) {
+    forceUpdate(clear = false) {
       if (clear || this.simpleArray) {
         this.vscrollData.sizes = {}
       }
       this.$_events.emit('vscroll:update', { force: true })
     },
 
-    scrollToItem (index) {
+    scrollToItem(index) {
       const scroller = this.$refs.scroller
-      if (scroller) scroller.scrollToItem(index)
+      if (scroller)
+        scroller.scrollToItem(index)
     },
 
-    getItemSize (item, index = undefined) {
+    getItemSize(item, index = undefined) {
       const id = this.simpleArray ? (index != null ? index : this.items.indexOf(item)) : item[this.keyField]
       return this.vscrollData.sizes[id] || 0
     },
 
-    scrollToBottom () {
-      if (this.$_scrollingToBottom) return
+    scrollToBottom() {
+      if (this.$_scrollingToBottom)
+        return
       this.$_scrollingToBottom = true
       const el = this.$el
       // Item is inserted to the DOM
@@ -241,7 +203,8 @@ export default {
             el.scrollTop = el.scrollHeight + 5000
             if (this.$_undefinedSizes === 0) {
               this.$_scrollingToBottom = false
-            } else {
+            }
+            else {
               requestAnimationFrame(cb)
             }
           })
@@ -252,3 +215,44 @@ export default {
   },
 }
 </script>
+
+<template>
+  <RecycleScroller
+    ref="scroller"
+    :items="itemsWithSize"
+    :min-item-size="minItemSize"
+    :direction="direction"
+    key-field="id"
+    :list-tag="listTag"
+    :item-tag="itemTag"
+    v-bind="$attrs"
+    @resize="onScrollerResize"
+    @visible="onScrollerVisible"
+  >
+    <template #default="{ item: itemWithSize, index, active }">
+      <slot
+        v-bind="{
+          item: itemWithSize.item,
+          index,
+          active,
+          itemWithSize,
+        }"
+      />
+    </template>
+    <template
+      v-if="$slots.before"
+      #before
+    >
+      <slot name="before" />
+    </template>
+    <template
+      v-if="$slots.after"
+      #after
+    >
+      <slot name="after" />
+    </template>
+    <template #empty>
+      <slot name="empty" />
+    </template>
+  </RecycleScroller>
+</template>

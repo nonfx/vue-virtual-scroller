@@ -11,7 +11,7 @@ export default {
   ],
 
   props: {
-    // eslint-disable-next-line vue/require-prop-types
+
     item: {
       required: true,
     },
@@ -55,18 +55,20 @@ export default {
   ],
 
   computed: {
-    id () {
-      if (this.vscrollData.simpleArray) return this.index
-      // eslint-disable-next-line no-prototype-builtins
-      if (this.vscrollData.keyField in this.item) return this.item[this.vscrollData.keyField]
+    id() {
+      if (this.vscrollData.simpleArray)
+        return this.index
+
+      if (this.vscrollData.keyField in this.item)
+        return this.item[this.vscrollData.keyField]
       throw new Error(`keyField '${this.vscrollData.keyField}' not found in your item. You should set a valid keyField prop on your Scroller`)
     },
 
-    size () {
+    size() {
       return this.vscrollData.sizes[this.id] || 0
     },
 
-    finalActive () {
+    finalActive() {
       return this.active && this.vscrollData.active
     },
   },
@@ -74,7 +76,7 @@ export default {
   watch: {
     watchData: 'updateWatchData',
 
-    id (value, oldValue) {
+    id(value, oldValue) {
       this.$el.$_vs_id = this.id
       if (!this.size) {
         this.onDataUpdate()
@@ -88,20 +90,22 @@ export default {
 
         if (size != null && size !== oldSize) {
           this.applySize(size)
-        } else if (oldSize != null && oldSize !== size) {
+        }
+        else if (oldSize != null && oldSize !== size) {
           this.applySize(oldSize)
         }
       }
     },
 
-    finalActive (value) {
+    finalActive(value) {
       if (!this.size) {
         if (value) {
           if (!this.vscrollParent.$_undefinedMap[this.id]) {
             this.vscrollParent.$_undefinedSizes++
             this.vscrollParent.$_undefinedMap[this.id] = true
           }
-        } else {
+        }
+        else {
           if (this.vscrollParent.$_undefinedMap[this.id]) {
             this.vscrollParent.$_undefinedSizes--
             this.vscrollParent.$_undefinedMap[this.id] = false
@@ -112,17 +116,20 @@ export default {
       if (this.vscrollResizeObserver) {
         if (value) {
           this.observeSize()
-        } else {
+        }
+        else {
           this.unobserveSize()
         }
-      } else if (value && this.$_pendingVScrollUpdate === this.id) {
+      }
+      else if (value && this.$_pendingVScrollUpdate === this.id) {
         this.updateSize()
       }
     },
   },
 
-  created () {
-    if (this.$isServer) return
+  created() {
+    if (this.$isServer)
+      return
 
     this.$_forceNextVScrollUpdate = null
     this.updateWatchData()
@@ -136,20 +143,20 @@ export default {
     }
   },
 
-  mounted () {
+  mounted() {
     if (this.finalActive) {
       this.updateSize()
       this.observeSize()
     }
   },
 
-  beforeUnmount () {
+  beforeUnmount() {
     this.vscrollParent.$_events.off('vscroll:update', this.onVscrollUpdate)
     this.unobserveSize()
   },
 
   methods: {
-    updateSize () {
+    updateSize() {
       if (this.finalActive) {
         if (this.$_pendingSizeUpdate !== this.id) {
           this.$_pendingSizeUpdate = this.id
@@ -157,25 +164,27 @@ export default {
           this.$_pendingVScrollUpdate = null
           this.computeSize(this.id)
         }
-      } else {
+      }
+      else {
         this.$_forceNextVScrollUpdate = this.id
       }
     },
 
-    updateWatchData () {
+    updateWatchData() {
       if (this.watchData && !this.vscrollResizeObserver) {
         this.$_watchData = this.$watch('item', () => {
           this.onDataUpdate()
         }, {
           deep: true,
         })
-      } else if (this.$_watchData) {
+      }
+      else if (this.$_watchData) {
         this.$_watchData()
         this.$_watchData = null
       }
     },
 
-    onVscrollUpdate ({ force }) {
+    onVscrollUpdate({ force }) {
       // If not active, sechedule a size update when it becomes active
       if (!this.finalActive && force) {
         this.$_pendingVScrollUpdate = this.id
@@ -186,11 +195,11 @@ export default {
       }
     },
 
-    onDataUpdate () {
+    onDataUpdate() {
       this.updateSize()
     },
 
-    computeSize (id) {
+    computeSize(id) {
       this.$nextTick(() => {
         if (this.id === id) {
           const width = this.$el.offsetWidth
@@ -201,47 +210,52 @@ export default {
       })
     },
 
-    applyWidthHeight (width, height) {
+    applyWidthHeight(width, height) {
       const size = ~~(this.vscrollParent.direction === 'vertical' ? height : width)
       if (size && this.size !== size) {
         this.applySize(size)
       }
     },
 
-    applySize (size) {
+    applySize(size) {
       if (this.vscrollParent.$_undefinedMap[this.id]) {
         this.vscrollParent.$_undefinedSizes--
         this.vscrollParent.$_undefinedMap[this.id] = undefined
       }
       this.vscrollData.sizes[this.id] = size
-      if (this.emitResize) this.$emit('resize', this.id)
+      if (this.emitResize)
+        this.$emit('resize', this.id)
     },
 
-    observeSize () {
-      if (!this.vscrollResizeObserver) return
-      if (this.$_sizeObserved) return
+    observeSize() {
+      if (!this.vscrollResizeObserver)
+        return
+      if (this.$_sizeObserved)
+        return
       this.vscrollResizeObserver.observe(this.$el)
       this.$el.$_vs_id = this.id
       this.$el.$_vs_onResize = this.onResize
       this.$_sizeObserved = true
     },
 
-    unobserveSize () {
-      if (!this.vscrollResizeObserver) return
-      if (!this.$_sizeObserved) return
+    unobserveSize() {
+      if (!this.vscrollResizeObserver)
+        return
+      if (!this.$_sizeObserved)
+        return
       this.vscrollResizeObserver.unobserve(this.$el)
       this.$el.$_vs_onResize = undefined
       this.$_sizeObserved = false
     },
 
-    onResize (id, width, height) {
+    onResize(id, width, height) {
       if (this.id === id) {
         this.applyWidthHeight(width, height)
       }
     },
   },
 
-  render () {
+  render() {
     return h(this.tag, this.$slots.default())
   },
 }

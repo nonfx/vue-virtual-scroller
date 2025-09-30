@@ -1,93 +1,11 @@
-<template>
-  <div
-    v-observe-visibility="handleVisibilityChange"
-    class="vue-recycle-scroller"
-    :class="{
-      ready,
-      'page-mode': pageMode,
-      [`direction-${direction}`]: true,
-    }"
-    @scroll.passive="handleScroll"
-  >
-    <div
-      v-if="$slots.before"
-      ref="before"
-      class="vue-recycle-scroller__slot"
-    >
-      <slot
-        name="before"
-      />
-    </div>
-
-    <component
-      :is="listTag"
-      ref="wrapper"
-      :style="{ [direction === 'vertical' ? 'minHeight' : 'minWidth']: totalSize + 'px' }"
-      class="vue-recycle-scroller__item-wrapper"
-      :class="listClass"
-    >
-      <ItemView
-        v-for="view of pool"
-        ref="items"
-        :key="view.nr.id"
-        :view="view"
-        :item-tag="itemTag"
-        :style="ready
-          ? [
-            (disableTransform
-              ? { [direction === 'vertical' ? 'top' : 'left'] : `${view.position}px`, willChange: 'unset' }
-              : { transform: `translate${direction === 'vertical' ? 'Y' : 'X'}(${view.position}px) translate${direction === 'vertical' ? 'X' : 'Y'}(${view.offset}px)` }),
-            {
-              width: gridItems ? `${direction === 'vertical' ? itemSecondarySize || itemSize : itemSize}px` : undefined,
-              height: gridItems ? `${direction === 'horizontal' ? itemSecondarySize || itemSize : itemSize}px` : undefined,
-              visibility: view.nr.used ? 'visible' : 'hidden',
-            }
-          ]
-          : null"
-        class="vue-recycle-scroller__item-view"
-        :class="[
-          itemClass,
-          {
-            hover: !skipHover && hoverKey === view.nr.key
-          },
-        ]"
-        v-on="skipHover ? {} : {
-          mouseenter: () => { hoverKey = view.nr.key },
-          mouseleave: () => { hoverKey = null },
-        }"
-      >
-        <template #default="props">
-          <slot v-bind="props" />
-        </template>
-      </ItemView>
-
-      <slot
-        name="empty"
-      />
-    </component>
-
-    <div
-      v-if="$slots.after"
-      ref="after"
-      class="vue-recycle-scroller__slot"
-    >
-      <slot
-        name="after"
-      />
-    </div>
-
-    <ResizeObserver @notify="handleResize" />
-  </div>
-</template>
-
 <script>
-import { shallowReactive, markRaw } from 'vue'
-import { ResizeObserver } from 'vue-resize'
+import { markRaw, shallowReactive } from 'vue'
 import { ObserveVisibility } from 'vue-observe-visibility'
-import { getScrollParent } from '../scrollparent'
+import { ResizeObserver } from 'vue-resize'
 import config from '../config'
-import { props, simpleArray } from './common'
+import { getScrollParent } from '../scrollparent'
 import { supportsPassive } from '../utils'
+import { props, simpleArray } from './common'
 import ItemView from './ItemView.vue'
 
 let uid = 0
@@ -202,7 +120,7 @@ export default {
     'scroll-end',
   ],
 
-  data () {
+  data() {
     return {
       pool: [],
       totalSize: 0,
@@ -215,7 +133,7 @@ export default {
   },
 
   computed: {
-    sizes () {
+    sizes() {
       if (this.itemSize === null) {
         const sizes = {
           '-1': { accumulator: 0 },
@@ -245,32 +163,32 @@ export default {
   },
 
   watch: {
-    items () {
+    items() {
       this.updateVisibleItems(true)
     },
 
-    pageMode () {
+    pageMode() {
       this.applyPageMode()
       this.updateVisibleItems(false)
     },
 
     sizes: {
-      handler () {
+      handler() {
         this.updateVisibleItems(false)
       },
       deep: true,
     },
 
-    gridItems () {
+    gridItems() {
       this.updateVisibleItems(true)
     },
 
-    itemSecondarySize () {
+    itemSecondarySize() {
       this.updateVisibleItems(true)
     },
   },
 
-  created () {
+  created() {
     this.$_startIndex = 0
     this.$_endIndex = 0
     // Visible views by their key
@@ -292,7 +210,7 @@ export default {
     }
   },
 
-  mounted () {
+  mounted() {
     this.applyPageMode()
     this.$nextTick(() => {
       // In SSR mode, render the real number of visible items
@@ -302,7 +220,7 @@ export default {
     })
   },
 
-  activated () {
+  activated() {
     const lastPosition = this.$_lastUpdateScrollPosition
     if (typeof lastPosition === 'number') {
       this.$nextTick(() => {
@@ -311,12 +229,12 @@ export default {
     }
   },
 
-  beforeUnmount () {
+  beforeUnmount() {
     this.removeListeners()
   },
 
   methods: {
-    getRecycledPool (type) {
+    getRecycledPool(type) {
       const recycledPools = this.$_recycledPools
       let recycledPool = recycledPools.get(type)
       if (!recycledPool) {
@@ -326,7 +244,7 @@ export default {
       return recycledPool
     },
 
-    createView (pool, index, item, key, type) {
+    createView(pool, index, item, key, type) {
       const nr = markRaw({
         id: uid++,
         index,
@@ -343,18 +261,19 @@ export default {
       return view
     },
 
-    getRecycledView (type) {
+    getRecycledView(type) {
       const recycledPool = this.getRecycledPool(type)
       if (recycledPool && recycledPool.length) {
         const view = recycledPool.pop()
         view.nr.used = true
         return view
-      } else {
+      }
+      else {
         return null
       }
     },
 
-    removeAndRecycleView (view) {
+    removeAndRecycleView(view) {
       const type = view.nr.type
       const recycledPool = this.getRecycledPool(type)
       recycledPool.push(view)
@@ -363,7 +282,7 @@ export default {
       this.$_views.delete(view.nr.key)
     },
 
-    removeAndRecycleAllViews () {
+    removeAndRecycleAllViews() {
       this.$_views.clear()
       this.$_recycledPools.clear()
       for (let i = 0, l = this.pool.length; i < l; i++) {
@@ -371,15 +290,17 @@ export default {
       }
     },
 
-    handleResize () {
+    handleResize() {
       this.$emit('resize')
-      if (this.ready) this.updateVisibleItems(false)
+      if (this.ready)
+        this.updateVisibleItems(false)
     },
 
-    handleScroll (event) {
+    handleScroll(event) {
       if (!this.$_scrollDirty) {
         this.$_scrollDirty = true
-        if (this.$_updateTimeout) return
+        if (this.$_updateTimeout)
+          return
 
         const requestUpdate = () => requestAnimationFrame(() => {
           this.$_scrollDirty = false
@@ -399,26 +320,28 @@ export default {
         if (this.updateInterval) {
           this.$_updateTimeout = setTimeout(() => {
             this.$_updateTimeout = 0
-            if (this.$_scrollDirty) requestUpdate()
+            if (this.$_scrollDirty)
+              requestUpdate()
           }, this.updateInterval)
         }
       }
     },
 
-    handleVisibilityChange (isVisible, entry) {
+    handleVisibilityChange(isVisible, entry) {
       if (this.ready) {
         if (isVisible || entry.boundingClientRect.width !== 0 || entry.boundingClientRect.height !== 0) {
           this.$emit('visible')
           requestAnimationFrame(() => {
             this.updateVisibleItems(false)
           })
-        } else {
+        }
+        else {
           this.$emit('hidden')
         }
       }
     },
 
-    updateVisibleItems (itemsChanged, checkPositionDiff = false) {
+    updateVisibleItems(itemsChanged, checkPositionDiff = false) {
       const itemSize = this.itemSize
       const gridItems = this.gridItems || 1
       const itemSecondarySize = this.itemSecondarySize || itemSize
@@ -436,17 +359,20 @@ export default {
 
       if (!count) {
         startIndex = endIndex = visibleStartIndex = visibleEndIndex = totalSize = 0
-      } else if (this.$_prerender) {
+      }
+      else if (this.$_prerender) {
         startIndex = visibleStartIndex = 0
         endIndex = visibleEndIndex = Math.min(this.prerender, items.length)
         totalSize = null
-      } else {
+      }
+      else {
         const scroll = this.getScroll()
 
         // Skip update if use hasn't scrolled enough
         if (checkPositionDiff) {
           let positionDiff = scroll.start - this.$_lastUpdateScrollPosition
-          if (positionDiff < 0) positionDiff = -positionDiff
+          if (positionDiff < 0)
+            positionDiff = -positionDiff
           if ((itemSize === null && positionDiff < minItemSize) || positionDiff < itemSize) {
             return {
               continuous: true,
@@ -486,7 +412,8 @@ export default {
             h = sizes[i].accumulator
             if (h < scroll.start) {
               a = i
-            } else if (i < count - 1 && sizes[i + 1].accumulator > scroll.start) {
+            }
+            else if (i < count - 1 && sizes[i + 1].accumulator > scroll.start) {
               b = i
             }
             i = ~~((a + b) / 2)
@@ -501,7 +428,8 @@ export default {
           for (endIndex = i; endIndex < count && sizes[endIndex].accumulator < scroll.end; endIndex++);
           if (endIndex === -1) {
             endIndex = items.length - 1
-          } else {
+          }
+          else {
             endIndex++
             // Bounds
             endIndex > count && (endIndex = count)
@@ -512,7 +440,8 @@ export default {
 
           // search visible endIndex
           for (visibleEndIndex = visibleStartIndex; visibleEndIndex < count && (beforeSize + sizes[visibleEndIndex].accumulator) < scroll.end; visibleEndIndex++);
-        } else {
+        }
+        else {
           // Fixed size mode
           startIndex = ~~(scroll.start / itemSize * gridItems)
           const remainer = startIndex % gridItems
@@ -544,7 +473,8 @@ export default {
       // Step 1: Mark any invisible elements as unused
       if (!continuous || itemsChanged) {
         this.removeAndRecycleAllViews()
-      } else {
+      }
+      else {
         for (let i = 0, l = pool.length; i < l; i++) {
           view = pool[i]
           if (view.nr.used) {
@@ -561,7 +491,8 @@ export default {
       let item, type
       for (let i = startIndex; i < endIndex; i++) {
         const elementSize = itemSize || sizes[i].size
-        if (!elementSize) continue
+        if (!elementSize)
+          continue
         item = items[i]
         const key = keyField ? item[keyField] : i
         if (key == null) {
@@ -579,17 +510,19 @@ export default {
             view.nr.index = i
             view.nr.key = key
             if (view.nr.type !== type) {
-              console.warn("Reused view's type does not match pool's type")
+              console.warn('Reused view\'s type does not match pool\'s type')
             }
-          } else {
+          }
+          else {
             // No recycled view available, create a new one
             view = this.createView(pool, i, item, key, type)
           }
           views.set(key, view)
-        } else {
+        }
+        else {
           if (view.item !== item) { view.item = item }
           if (!view.nr.used) {
-            console.warn("Expected existing view's used flag to be true, got " + view.nr.used)
+            console.warn(`Expected existing view's used flag to be true, got ${view.nr.used}`)
           }
         }
 
@@ -597,7 +530,8 @@ export default {
         if (itemSize === null) {
           view.position = sizes[i - 1].accumulator
           view.offset = 0
-        } else {
+        }
+        else {
           view.position = Math.floor(i / gridItems) * itemSize
           view.offset = (i % gridItems) * itemSecondarySize
         }
@@ -606,7 +540,8 @@ export default {
       this.$_startIndex = startIndex
       this.$_endIndex = endIndex
 
-      if (this.emitUpdate) this.$emit('update', startIndex, endIndex, visibleStartIndex, visibleEndIndex)
+      if (this.emitUpdate)
+        this.$emit('update', startIndex, endIndex, visibleStartIndex, visibleEndIndex)
 
       // After the user has finished scrolling
       // Sort views so text selection is correct
@@ -618,7 +553,7 @@ export default {
       }
     },
 
-    getListenerTarget () {
+    getListenerTarget() {
       let target = getScrollParent(this.$el)
       // Fix global scroll target for Chrome and Safari
       if (window.document && (target === window.document.documentElement || target === window.document.body)) {
@@ -627,7 +562,7 @@ export default {
       return target
     },
 
-    getScroll () {
+    getScroll() {
       const { $el: el, direction } = this
       const isVertical = direction === 'vertical'
       let scrollState
@@ -648,12 +583,14 @@ export default {
           start,
           end: start + size,
         }
-      } else if (isVertical) {
+      }
+      else if (isVertical) {
         scrollState = {
           start: el.scrollTop,
           end: el.scrollTop + el.clientHeight,
         }
-      } else {
+      }
+      else {
         scrollState = {
           start: el.scrollLeft,
           end: el.scrollLeft + el.clientWidth,
@@ -663,15 +600,16 @@ export default {
       return scrollState
     },
 
-    applyPageMode () {
+    applyPageMode() {
       if (this.pageMode) {
         this.addListeners()
-      } else {
+      }
+      else {
         this.removeListeners()
       }
     },
 
-    addListeners () {
+    addListeners() {
       this.listenerTarget = this.getListenerTarget()
       this.listenerTarget.addEventListener('scroll', this.handleScroll, supportsPassive()
         ? {
@@ -681,7 +619,7 @@ export default {
       this.listenerTarget.addEventListener('resize', this.handleResize)
     },
 
-    removeListeners () {
+    removeListeners() {
       if (!this.listenerTarget) {
         return
       }
@@ -692,18 +630,19 @@ export default {
       this.listenerTarget = null
     },
 
-    scrollToItem (index) {
+    scrollToItem(index) {
       let scroll
       const gridItems = this.gridItems || 1
       if (this.itemSize === null) {
         scroll = index > 0 ? this.sizes[index - 1].accumulator : 0
-      } else {
+      }
+      else {
         scroll = Math.floor(index / gridItems) * this.itemSize
       }
       this.scrollToPosition(scroll)
     },
 
-    scrollToPosition (position) {
+    scrollToPosition(position) {
       const direction = this.direction === 'vertical'
         ? { scroll: 'scrollTop', start: 'top' }
         : { scroll: 'scrollLeft', start: 'left' }
@@ -724,7 +663,8 @@ export default {
         viewport = viewportEl
         scrollDirection = direction.scroll
         scrollDistance = position + scrollTop + scrollerPosition
-      } else {
+      }
+      else {
         viewport = this.$el
         scrollDirection = direction.scroll
         scrollDistance = position
@@ -733,7 +673,7 @@ export default {
       viewport[scrollDirection] = scrollDistance
     },
 
-    itemsLimitError () {
+    itemsLimitError() {
       setTimeout(() => {
         console.log('It seems the scroller element isn\'t scrolling, so it tries to render all the items at once.', 'Scroller:', this.$el)
         console.log('Make sure the scroller has a fixed height (or width) and \'overflow-y\' (or \'overflow-x\') set to \'auto\' so it can scroll correctly and only render the items visible in the scroll viewport.')
@@ -741,14 +681,14 @@ export default {
       throw new Error('Rendered items limit reached')
     },
 
-    isAnyVisibleGap () {
+    isAnyVisibleGap() {
       // Check if any view index is not in sequence (detect gaps)
       return this.pool
         .filter(({ nr }) => nr.used)
         .every(({ nr }, i) => i === 0 || nr.index !== this.pool[i - 1].index + 1)
     },
 
-    sortViews () {
+    sortViews() {
       this.pool.sort((viewA, viewB) => viewA.nr.index - viewB.nr.index)
 
       if (this.isAnyVisibleGap()) {
@@ -759,6 +699,88 @@ export default {
   },
 }
 </script>
+
+<template>
+  <div
+    v-observe-visibility="handleVisibilityChange"
+    class="vue-recycle-scroller"
+    :class="{
+      ready,
+      'page-mode': pageMode,
+      [`direction-${direction}`]: true,
+    }"
+    @scroll.passive="handleScroll"
+  >
+    <div
+      v-if="$slots.before"
+      ref="before"
+      class="vue-recycle-scroller__slot"
+    >
+      <slot
+        name="before"
+      />
+    </div>
+
+    <component
+      :is="listTag"
+      ref="wrapper"
+      :style="{ [direction === 'vertical' ? 'minHeight' : 'minWidth']: `${totalSize}px` }"
+      class="vue-recycle-scroller__item-wrapper"
+      :class="listClass"
+    >
+      <ItemView
+        v-for="view of pool"
+        ref="items"
+        :key="view.nr.id"
+        :view="view"
+        :item-tag="itemTag"
+        :style="ready
+          ? [
+            (disableTransform
+              ? { [direction === 'vertical' ? 'top' : 'left']: `${view.position}px`, willChange: 'unset' }
+              : { transform: `translate${direction === 'vertical' ? 'Y' : 'X'}(${view.position}px) translate${direction === 'vertical' ? 'X' : 'Y'}(${view.offset}px)` }),
+            {
+              width: gridItems ? `${direction === 'vertical' ? itemSecondarySize || itemSize : itemSize}px` : undefined,
+              height: gridItems ? `${direction === 'horizontal' ? itemSecondarySize || itemSize : itemSize}px` : undefined,
+              visibility: view.nr.used ? 'visible' : 'hidden',
+            },
+          ]
+          : null"
+        class="vue-recycle-scroller__item-view"
+        :class="[
+          itemClass,
+          {
+            hover: !skipHover && hoverKey === view.nr.key,
+          },
+        ]"
+        v-on="skipHover ? {} : {
+          mouseenter: () => { hoverKey = view.nr.key },
+          mouseleave: () => { hoverKey = null },
+        }"
+      >
+        <template #default="props">
+          <slot v-bind="props" />
+        </template>
+      </ItemView>
+
+      <slot
+        name="empty"
+      />
+    </component>
+
+    <div
+      v-if="$slots.after"
+      ref="after"
+      class="vue-recycle-scroller__slot"
+    >
+      <slot
+        name="after"
+      />
+    </div>
+
+    <ResizeObserver @notify="handleResize" />
+  </div>
+</template>
 
 <style>
 .vue-recycle-scroller {
