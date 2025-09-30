@@ -2,36 +2,41 @@
 
 const regex = /auto|scroll/
 
-function parents(node, ps) {
-  if (node.parentNode === null) {
+function parents(node: Node, ps: Node[]): Node[] {
+  if (!node.parentNode) {
     return ps
   }
 
   return parents(node.parentNode, ps.concat([node]))
 }
 
-function style(node, prop) {
+function style(node: Element, prop: string): string {
   return getComputedStyle(node, null).getPropertyValue(prop)
 }
 
-function overflow(node) {
+function overflow(node: Element): string {
   return style(node, 'overflow') + style(node, 'overflow-y') + style(node, 'overflow-x')
 }
 
-function scroll(node) {
+function scroll(node: Element): boolean {
   return regex.test(overflow(node))
 }
 
-export function getScrollParent(node) {
+export function getScrollParent(node: Node): Element | null {
   if (!(node instanceof HTMLElement || node instanceof SVGElement)) {
-    return
+    return null
+  }
+
+  if (!node.parentNode) {
+    return document.scrollingElement || document.documentElement
   }
 
   const ps = parents(node.parentNode, [])
 
   for (let i = 0; i < ps.length; i += 1) {
-    if (scroll(ps[i])) {
-      return ps[i]
+    const el = ps[i]
+    if (el instanceof Element && scroll(el)) {
+      return el
     }
   }
 

@@ -1,12 +1,18 @@
-<!-- Avoir re-renders of slots -->
-
-<script>
-export default {
-  props: {
-    view: Object,
-    itemTag: String,
-  },
+<script setup lang="ts">
+interface View {
+  item: any
+  nr: {
+    index: number
+    used: boolean
+  }
 }
+
+interface Props {
+  view: View
+  itemTag: string
+}
+
+defineProps<Props>()
 </script>
 
 <template>

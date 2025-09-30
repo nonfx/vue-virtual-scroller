@@ -1,5 +1,6 @@
+import type { App, Plugin } from 'vue'
+import type { Config } from './config'
 import DynamicScroller from './components/DynamicScroller.vue'
-
 import DynamicScrollerItem from './components/DynamicScrollerItem.vue'
 import RecycleScroller from './components/RecycleScroller.vue'
 import config from './config'
@@ -12,7 +13,12 @@ export {
   RecycleScroller,
 }
 
-function registerComponents(app, prefix) {
+interface PluginOptions extends Partial<Config> {
+  installComponents?: boolean
+  componentsPrefix?: string
+}
+
+function registerComponents(app: App, prefix: string): void {
   app.component(`${prefix}recycle-scroller`, RecycleScroller)
   app.component(`${prefix}RecycleScroller`, RecycleScroller)
   app.component(`${prefix}dynamic-scroller`, DynamicScroller)
@@ -21,23 +27,23 @@ function registerComponents(app, prefix) {
   app.component(`${prefix}DynamicScrollerItem`, DynamicScrollerItem)
 }
 
-const plugin = {
-  // eslint-disable-next-line no-undef
-  version: VERSION,
-  install(app, options) {
-    const finalOptions = Object.assign({}, {
+declare const VERSION: string
+
+const plugin: Plugin = {
+  install(app: App, options?: PluginOptions) {
+    const finalOptions: PluginOptions = Object.assign({}, {
       installComponents: true,
       componentsPrefix: '',
     }, options)
 
     for (const key in finalOptions) {
-      if (typeof finalOptions[key] !== 'undefined') {
-        config[key] = finalOptions[key]
+      if (typeof finalOptions[key as keyof PluginOptions] !== 'undefined') {
+        (config as any)[key] = finalOptions[key as keyof PluginOptions]
       }
     }
 
     if (finalOptions.installComponents) {
-      registerComponents(app, finalOptions.componentsPrefix)
+      registerComponents(app, finalOptions.componentsPrefix!)
     }
   },
 }

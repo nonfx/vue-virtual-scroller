@@ -9,10 +9,12 @@
   "scripts": {
     "build": "pnpm run -r --filter=!demo build",
     "release": "pnpm run lint && pnpm run build && sheep release -b main --force",
-    "lint": "eslint --cache"
+    "lint": "eslint --cache",
+    "tsc:lint": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "prettier": "^3.6.2"
+    "prettier": "^3.6.2",
+    "vue-tsc": "^3.1.0"
   },
   "devDependencies": {
     "@akryum/sheep": "^0.5.2",

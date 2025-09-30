@@ -1,9 +1,21 @@
 import { reactive } from 'vue'
 
-export default function ({
-  idProp = vm => vm.item.id,
-} = {}) {
-  const store = reactive({})
+interface IdStateOptions {
+  idProp?: ((vm: any) => any) | string
+}
+
+interface IdStateMixin {
+  data: () => { idState: any }
+  created: () => void
+  beforeUpdate: () => void
+  methods: {
+    $_idStateInit: (id: string | number) => any
+    $_updateIdState: () => void
+  }
+}
+
+export default function ({ idProp = (vm: any) => vm.item.id }: IdStateOptions = {}): IdStateMixin {
+  const store: Record<string | number, any> = reactive({})
 
   // @vue/component
   return {
@@ -13,7 +25,7 @@ export default function ({
       }
     },
 
-    created() {
+    created(this: any) {
       this.$_id = null
       if (typeof idProp === 'function') {
         this.$_getId = () => idProp.call(this, this)
@@ -22,7 +34,7 @@ export default function ({
         this.$_getId = () => this[idProp]
       }
       this.$watch(this.$_getId, {
-        handler(value) {
+        handler(value: any) {
           this.$nextTick(() => {
             this.$_id = value
           })
@@ -32,7 +44,7 @@ export default function ({
       this.$_updateIdState()
     },
 
-    beforeUpdate() {
+    beforeUpdate(this: any) {
       this.$_updateIdState()
     },
 
@@ -41,7 +53,7 @@ export default function ({
        * Initialize an idState
        * @param {number|string} id Unique id for the data
        */
-      $_idStateInit(id) {
+      $_idStateInit(this: any, id: string | number): any {
         const factory = this.$options.idState
         if (typeof factory === 'function') {
           const data = factory.call(this, this)
@@ -57,7 +69,7 @@ export default function ({
       /**
        * Ensure idState is created and up-to-date
        */
-      $_updateIdState() {
+      $_updateIdState(this: any): void {
         const id = this.$_getId()
         if (id == null) {
           console.warn(`No id found for IdState with idProp: '${idProp}'.`)
